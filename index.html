@@ -62,6 +62,10 @@ button,select{font:inherit;color:inherit}
 .hrow.big .rt{font-size:1.05rem;color:var(--accent)}
 .hrow .rs{grid-column:1;font-size:.82rem;color:var(--muted)}
 .hrow .rg{grid-column:2;grid-row:1 / span 2;font-size:.72rem;font-weight:700;border-radius:4px;padding:1px 7px;background:var(--office);color:var(--ink)}
+.hfold{border:1.5px solid var(--line);border-radius:10px;background:var(--panel)}
+.hfold summary{padding:13px 14px;font-weight:700;cursor:pointer;display:flex;justify-content:space-between;gap:8px;min-height:48px;align-items:center}
+.hfold summary span{font-weight:400;font-size:.85rem;color:var(--muted)}
+.hfold .hsec{padding:0 8px 8px}
 .hchips{display:flex;flex-wrap:wrap;gap:8px}
 .hchips .chip{font-size:.92rem;padding:8px 14px}
 .hback{justify-self:start;border:0;background:transparent;color:var(--accent);font-weight:700;padding:6px 0;cursor:pointer}
@@ -425,9 +429,9 @@ var ROOMS = [
   ["相談室E",1,"sE",[1881,1100],"西側、C階段の手前"],["相談室F",1,"sF",[1923,1100],"西側、C階段の手前"],["相談室G",1,"sG",[1964,1100],"西側、C階段の手前"],
   ["相談室H",1,"sH",[1560,1395],"北側の別棟"],["相談室I",1,"sI",[1510,1395],"北側の別棟"],["相談室J",1,"sJ",[1460,1395],"北側の別棟"],
   ["グッジョブサポート",1,"gj",[735,372],"村民ホールの南東の角"],
-  ["会議室A",2,"rA2",[1375,565],"中央、農業委員会の東隣"],["会議室B",2,"rB2",[895,897],"東棟、A階段から北へ"],["OAルーム",2,"oa",[745,1160],"東棟のいちばん奥（北）"],
+  ["会議室A",2,"rA2",[1375,565],"中央、農業委員会の東隣"],["会議室B",2,"rB2",[895,897],"東棟、A階段から北へ。デジタル社会推進課付近"],["OAルーム",2,"oa",[745,1160],"東棟のいちばん奥（北）"],
   ["ラウンドスペース",2,"rs",[1280,565],"中央、会議室Aの東隣"],["打合わせスペース",2,"uc",[1108,613],"中央、吹抜の北側"],
-  ["大会議室",3,"dk",[1820,1150],"西側、C階段の手前"],["会議室",3,"rm3",[730,675],"東側、A階段の近く"],["相談室",3,"s3",[2007,800],"西の端"],["庁議室",3,"cg",[1605,900],"エレベーターの北"]
+  ["大会議室",3,"dk",[1820,1150],"西側、C階段の手前"],["会議室",3,"rm3",[730,675],"東側、A階段の近く。商工観光課となり"],["相談室",3,"s3",[2007,800],"西の端"],["庁議室",3,"cg",[1605,900],"エレベーターの北"]
 ];
 /* 設備: 名前 → [階, 通路の地点, 印の位置, 場所の説明] の一覧（いちばん近いものを案内する） */
 var FACS = {
@@ -1131,8 +1135,18 @@ function renderHome(){
     h = act("← もどる", function(){ hview = "root"; renderHome(); }, "hback");
     [1,2,3].forEach(function(fl){
       h += '<h3>' + fl + '階</h3><div class="hsec">';
-      ROOMS.forEach(function(r){ if (r[1] === fl) h += row(r[0], r[4], "", function(){ goSingle(fl + "階 " + r[0], [roomStop(r)]); }); });
-      h += '</div>';
+      /* 同じ階に複数ある会議室・相談室は、折りたたみにまとめる */
+      var grp = {"会議室":[], "相談室":[]}, rest = "";
+      ROOMS.forEach(function(r){
+        if (r[1] !== fl) return;
+        var html = row(r[0], r[4], "", function(){ goSingle(fl + "階 " + r[0], [roomStop(r)]); }), k = r[0].slice(0, 3);
+        if (grp[k]) grp[k].push(html); else rest += html;
+      });
+      ["会議室","相談室"].forEach(function(k){
+        if (grp[k].length > 1) h += '<details class="hfold"><summary>' + k + '<span>' + grp[k].length + '室</span></summary><div class="hsec">' + grp[k].join("") + '</div></details>';
+        else h += grp[k].join("");
+      });
+      h += rest + '</div>';
     });
   } else if (hview === "qr"){
     h = (qrFromMap ? act("← 地図にもどる", function(){ qrFromMap = false; showHome(false); }, "hback")
