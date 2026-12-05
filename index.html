@@ -169,6 +169,11 @@ ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .supp{font-size:.68rem;font-weight:700;border:1.5px solid var(--muted);color:var(--muted);border-radius:4px;padding:0 4px;margin-left:6px}
 .tel{padding:8px 12px;border-top:1px dashed var(--line);color:var(--muted)}
 @media (min-width:900px){.d-foot{display:none}}
+.setin{display:grid;gap:10px;padding:4px 12px 12px}
+.steps li.flh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700;font-size:.92rem;padding:8px 2px 0}
+.steps li.flh span{font-weight:400;font-size:.78rem;color:var(--muted)}
+.hfoot{position:sticky;bottom:0;padding:10px 0 4px;background:var(--bg)}
+.hfoot .btn{width:100%;justify-content:center}
 .memo{border:1.5px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:.8rem;color:var(--muted)}
 .memo h3{color:var(--ink)}
 .memo ul{margin:0;padding-left:1.2em}
@@ -254,26 +259,20 @@ svg.full .minor{display:none}
 
     <div class="scrim" id="scrim"></div>
     <aside class="drawer" id="drawer" aria-labelledby="d-h">
-      <div class="d-head"><h2 id="d-h">行き先リスト</h2><button class="btn" id="close" type="button">地図に戻る ▶</button></div>
+      <div class="d-head"><h2 id="d-h">まわる窓口</h2><button class="btn" id="close" type="button">地図に戻る ▶</button></div>
       <div class="d-body">
         <div class="sec">
-          <h3>いまの用件・行き先</h3>
-          <div class="chips" id="uses"></div>
-        </div>
-        <div class="sec" id="checksec">
-          <h3>あてはまる項目にチェック</h3>
-          <div id="checks"></div>
-        </div>
-        <div class="sec">
-          <div class="list-head"><h3>行く窓口（タップで道順）</h3><span class="prog" id="prog"></span></div>
+          <div class="list-head"><h3 id="usel"></h3><span class="prog" id="prog"></span></div>
           <div class="bar"><i id="bar"></i></div>
           <ol class="steps" id="steps"></ol>
         </div>
-        <div class="sec here"><h3><label for="cur">出発点（近くにある目印を選ぶ）</label></h3><select id="cur"></select>
+        <div class="sec here" id="startsec"><h3><label for="cur">出発点（近くにある目印を選ぶ）</label></h3><select id="cur"></select></div>
+        <div class="acts" id="uses"></div>
+        <details class="grp" id="setsec"><summary>地図の見方・設定</summary><div class="setin">
           <div class="legend"><span><b style="background:var(--ka)">A</b>東側階段</span><span><b style="background:var(--kb)">B</b>西側階段・エレベーター</span><span><b style="background:var(--kc)">C</b>北西側階段（1階と3階のみ）</span></div>
+          <div class="legend"><span>斜線＝入れない場所</span><span style="color:var(--accent)">▶＝部屋の入口</span></div>
           <label class="ck ns" for="nostairs"><input type="checkbox" id="nostairs"><span>階段を使わない（車いす・ベビーカー）</span></label>
-          <div class="legend"><span>斜線＝入れない場所</span><span style="color:var(--accent)">▶＝部屋の入口</span></div></div>
-        <button class="btn" id="reset" type="button" style="justify-self:start">「済み」をすべて外す</button>
+          <button class="btn" id="reset" type="button" style="justify-self:start">「済み」をすべて外す</button>
         <div class="sec memo">
           <h3>試作版の前提（要確認）</h3>
           <ul>
@@ -288,9 +287,12 @@ svg.full .minor{display:none}
             <li>二次元コードのリンクは、このページを誰でも開ける場所に公開してから使えます。地点の記号は、一度配ったあとは変えないでください。</li>
             <li>ホームの「よくある用件」と検索の言い換えは、対応表から作った仮の内容です。</li>
             <li>課の窓口や会議室・相談室への通路は、現地確認シートからの読み取りです。</li>
-            <li>出発点は、玄関・通用口・階段だけです。窓口に着くと、その階でいちばん近い目印に自動で移ります。階段の呼び名とA・B・Cの記号は仮のものです。</li>
+            <li>まわる窓口は、階ごとに、歩く距離が短くなる順に並べています。住所の異動届や死亡届の窓口は最初にしています。</li>
+            <li>複数の窓口をまわる用件では、道順の線は出さず、窓口の場所と一覧を示します。道順は窓口ごとに「ここへの道順を見る」で出せます。</li>
+            <li>階段の呼び名とA・B・Cの記号は仮のものです。</li>
           </ul>
         </div>
+        </div></details>
       </div>
       <div class="d-foot"><button class="btn pri" id="see" type="button"></button></div>
     </aside>
@@ -524,6 +526,10 @@ var UP = ["南","東","北","西"], AR = 1, NEAR = 300;
 var done = {}, checks = {}, openProcs = {}, use = "", singles = null, STEPS = [], cur = "1:ent", rot = 2;
 try { var sv = JSON.parse(localStorage.getItem(KEY)); if (sv && sv.rot >= 0 && sv.rot < 4) rot = sv.rot | 0; } catch(e){}
 var baseCur = "1:ent";
+/* 複数の窓口をまわる用件では、線は求められたときだけ出す（routeOn）。askFrom は「どこからの道順か」を聞いている最中 */
+var routeOn = false, askFrom = false;
+function multi(){ return !singles && !!use; }
+function routeActive(){ return dest >= 0 && (!multi() || routeOn); }
 var dest = -1, lastAt = -1, forceLine = false, mode3d = true, viewFloor = 1, zoomed = true;
 
 function save(){ try { localStorage.setItem(KEY, JSON.stringify({rot:rot})); } catch(e){} }
@@ -531,7 +537,7 @@ function save(){ try { localStorage.setItem(KEY, JSON.stringify({rot:rot})); } c
 function buildSteps(){
   if (singles) return singles;
   if (!use) return [];
-  if (FIXED[use]) return FIXED[use];
+  if (FIXED[use]) return tour(FIXED[use]);
   var out = [], byDept = {};
   NAVI.procs.forEach(function(p){
     if (p.u !== use || (p.id && !checks[p.id])) return;
@@ -549,7 +555,43 @@ function buildSteps(){
     var ks = Object.keys(o.subs); o.sub = ks.length === 1 ? ks[0] : "";
     o.where = o.sub ? o.kw : o.dw; if (!o.sub && ks.length === 1) o.hl = o.dhl;
   });
-  return out;
+  return tour(out);
+}
+/* まわる順に並べる: 階ごとにまとめ、その階の入口（1階は正面玄関、ほかはエレベーター前）から歩く距離の合計が
+   いちばん短くなる順にする（13か所までは最短を求め、それより多いときは近い順にたどる）。庁舎外は最後 */
+function tour(list){
+  var out = [];
+  [1, 2, 3].forEach(function(fl){
+    var all = list.filter(function(s){ return s.floor === fl && !s.outside; }), at = fl === 1 ? "ent" : "ev";
+    /* 必ず必要な届出（住所の異動届、死亡届）の窓口は、ほかの手続きの前提になるので最初にまわる */
+    var lead = all.filter(function(s){ return s.procs && s.procs.some(function(p){ return !p.id; }); });
+    lead.forEach(function(s){ out.push(s); at = s.node; });
+    var st = all.filter(function(s){ return lead.indexOf(s) < 0; }), n = st.length;
+    if (!n) return;
+    var d0 = st.map(function(s){ return path(fl, at, s.node).len; });
+    var dd = st.map(function(a){ return st.map(function(b){ return a === b ? 0 : path(fl, a.node, b.node).len; }); });
+    var best = [];
+    if (n <= 13){
+      /* すべての回り方の中から最短を求める（部分集合ごとに最短を覚えていく方法） */
+      var F = 1 << n, cost = [], from = [], m, i, j;
+      for (m = 0; m < F; m++){ cost.push(new Array(n).fill(Infinity)); from.push(new Array(n).fill(-1)); }
+      for (i = 0; i < n; i++) cost[1 << i][i] = d0[i];
+      for (m = 1; m < F; m++) for (i = 0; i < n; i++){
+        if (!(m & (1 << i)) || cost[m][i] === Infinity) continue;
+        for (j = 0; j < n; j++){
+          if (m & (1 << j)) continue;
+          var m2 = m | (1 << j), c2 = cost[m][i] + dd[i][j];
+          if (c2 < cost[m2][j]){ cost[m2][j] = c2; from[m2][j] = i; }
+        }
+      }
+      var end = 0; for (i = 1; i < n; i++) if (cost[F - 1][i] < cost[F - 1][end]) end = i;
+      for (m = F - 1, i = end; i >= 0; ){ best.unshift(i); var pi = from[m][i]; m ^= (1 << i); i = pi; }
+    } else {
+      var last = -1; while (best.length < n){ var bi = -1, bd = Infinity; for (var k = 0; k < n; k++){ if (best.indexOf(k) >= 0) continue; var dk = last < 0 ? d0[k] : dd[last][k]; if (dk < bd){ bd = dk; bi = k; } } best.push(bi); last = bi; }
+    }
+    best.forEach(function(i){ out.push(st[i]); });
+  });
+  return out.concat(list.filter(function(s){ return s.outside; }));
 }
 function rebuild(){
   var dk = dest >= 0 ? STEPS[dest].key : null, lk = lastAt >= 0 ? STEPS[lastAt].key : null;
@@ -599,7 +641,7 @@ function gapFromLast(i){
   if (lastAt < 0 || lastAt === i || s.outside || STEPS[lastAt].floor !== s.floor) return Infinity;
   return path(s.floor, STEPS[lastAt].node, s.node).len;
 }
-function isNear(i){ return !forceLine && gapFromLast(i) <= NEAR; }
+function isNear(i){ return !multi() && !forceLine && gapFromLast(i) <= NEAR; }
 function nearest(){
   var near = -1, best = Infinity;
   STEPS.forEach(function(s, i){ if (done[STEPS[i].key]) return; var d = Math.min(gapFromLast(i), plan(i).len); if (d < best){ best = d; near = i; } });
@@ -652,11 +694,13 @@ function focusBox(pts){
   return [(x0 + x1) / 2 - w / 2, (y0 + y1) / 2 - h / 2, w, h];
 }
 function legOnView(){
-  if (dest < 0 || isNear(dest)) return null;
+  if (!routeActive() || isNear(dest)) return null;
   var l = plan(dest).legs.filter(function(x){ return x.floor === viewFloor; });
   return l.length ? l[0] : null;
 }
 function nearOnView(){ return dest >= 0 && isNear(dest) && STEPS[dest].floor === viewFloor; }
+/* 線なしで窓口を選んでいるとき、その窓口がこの階にあるか */
+function selOnView(){ return multi() && !routeOn && dest >= 0 && STEPS[dest].floor === viewFloor; }
 var DEFS = '<defs><pattern id="st" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="var(--floor)"/><rect width="5" height="12" fill="var(--wall)"/></pattern>' +
   '<pattern id="hx" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="16" height="16" fill="var(--floor)"/><rect width="4" height="16" fill="var(--line)"/></pattern></defs>';
 function pinEl(q, i, r){
@@ -668,7 +712,7 @@ function drawFlat(){
   var fl = viewFloor, f = FLOORS[fl], leg = legOnView(), near = nearOnView(), c = startInfo(), ds = deptLayout(fl);
   var destHere = dest >= 0 && STEPS[dest].floor === fl;
   var pts = leg ? leg.pts.map(function(p){ return T(p, fl); }) : [];
-  var useZoom = zoomed && (leg || near), fpts = pts.slice();
+  var useZoom = zoomed && (leg || near || selOnView()), fpts = pts.slice();
   if (destHere) fpts.push(pinPos(dest));
   if (near) fpts.push(pinPos(lastAt));
   var vb = useZoom ? focusBox(fpts) : TR(f.vb, fl);
@@ -708,7 +752,7 @@ function drawFlat(){
   if (leg && pts.length > 1) h += '<polyline class="m-route" points="' + pts.map(function(p){return p.join(",");}).join(" ") + '"/>';
   STEPS.forEach(function(s, i){ if (s.floor === fl && !s.outside) h += pinEl(pinPos(i), i, 22); });
   if (near){ var lp = pinPos(lastAt); h += '<text class="m-here" x="' + lp[0] + '" y="' + (lp[1] + 52) + '">さっきの窓口</text>'; }
-  else if (dest >= 0 || lastAt < 0){
+  else if ((dest >= 0 || lastAt < 0) && (!multi() || routeOn)){
     var mark = null, label = "";
     var exit = dest >= 0 && STEPS[dest].outside;
     if (c.floor === fl){ mark = T(GRAPH[fl].n[c.node], fl); label = exit && c.node === "ent" ? "" : "出発点"; }
@@ -733,8 +777,8 @@ function M3(f){
 }
 function lab(p, dy, t, cls, fs){ return '<text class="m-lab ' + cls + '" x="' + p[0] + '" y="' + (p[1] + dy) + '" font-size="' + fs + '" stroke-width="' + fs * 0.22 + '">' + esc(t) + '</text>'; }
 function draw3d(){
-  var c = startInfo(), near = dest >= 0 && isNear(dest), pl = dest >= 0 && !near ? plan(dest) : null;
-  var used = pl ? pl.legs.map(function(l){ return l.floor; }) : (dest >= 0 ? [STEPS[dest].floor] : [1, 2, 3]);
+  var c = startInfo(), near = dest >= 0 && isNear(dest), pl = routeActive() && !near ? plan(dest) : null;
+  var used = pl ? pl.legs.map(function(l){ return l.floor; }) : (dest >= 0 && !multi() ? [STEPS[dest].floor] : [1, 2, 3]);
   var h = '<svg viewBox="-1160 -1960 2230 2400" preserveAspectRatio="xMidYMid meet" role="img" aria-label="1階から3階を重ねた立体図">' + DEFS;
   [1, 2, 3].forEach(function(fl){
     var f = FLOORS[fl];
@@ -747,7 +791,8 @@ h += '<clipPath id="cl' + fl + '"><path d="' + f.outline + '"/></clipPath>';
       if (it[7]) outer += el; else inner += el;
     });
     h += '<g clip-path="url(#cl' + fl + ')">' + inner + '</g>' + outer + '<path class="m-out" style="fill:none" d="' + f.outline + '"/>';
-    h += '</g><text class="m-fl" x="-1130" y="' + (-(fl - 1) * GAP + 330) + '" font-size="120">' + fl + '階</text></g>';
+    h += '</g><text class="m-fl" x="-1130" y="' + (-(fl - 1) * GAP + 330) + '" font-size="120">' + fl + '階</text>' +
+      (multi() ? (function(){ var k = STEPS.filter(function(x){ return x.floor === fl && !x.outside && !done[x.key]; }).length; return k ? '<text class="m-fl" style="fill:var(--route)" x="-1130" y="' + (-(fl - 1) * GAP + 410) + '" font-size="62">残り' + k + 'か所</text>' : ''; })() : '') + '</g>';
   });
   Object.keys(LINKS).forEach(function(k){
     h += '<polyline class="conn c-' + k + '" points="' + LINKF[k].map(function(fl){ return P3(GRAPH[fl].n[k], fl).join(","); }).join(" ") + '"/>';
@@ -763,7 +808,7 @@ h += '<clipPath id="cl' + fl + '"><path d="' + f.outline + '"/></clipPath>';
   }
   STEPS.forEach(function(s, i){ if (!s.outside) h += pinEl(P3(pinRaw(i), s.floor), i, 46); });
   if (near) h += lab(P3(pinRaw(lastAt), STEPS[lastAt].floor), 120, "さっきの窓口", "blue", 60);
-  else if (dest >= 0 || lastAt < 0){
+  else if ((dest >= 0 || lastAt < 0) && (!multi() || routeOn)){
     var m = P3(GRAPH[c.floor].n[c.node], c.floor);
     h += '<circle cx="' + m[0] + '" cy="' + m[1] + '" r="58" style="fill:none;stroke:var(--accent);stroke-width:12"/>';
     if (!(dest >= 0 && STEPS[dest].outside && c.floor === 1 && c.node === "ent")) h += lab(m, 125, "出発点", "blue", 64);
@@ -850,24 +895,25 @@ function setDrawer(open){
 
 /* ---------- 画面の描画 ---------- */
 function render(){
-  var n = STEPS.filter(function(s){ return done[s.key]; }).length, c = startInfo(), near = nearest();
+  var n = STEPS.filter(function(s){ return done[s.key]; }).length, c = startInfo(), near = multi() ? -1 : nearest();
   document.getElementById("what").textContent = use;
   document.getElementById("prog").textContent = STEPS.length ? STEPS.length + "か所中 " + n + "か所 済み" : "";
   document.getElementById("see").textContent = STEPS.length ? "地図で見る（窓口 " + STEPS.length + "か所）" : "地図に戻る";
   document.getElementById("bar").style.width = (STEPS.length ? n / STEPS.length * 100 : 0) + "%";
   document.getElementById("cnt").textContent = "残" + (STEPS.length - n);
   var nearCase = dest >= 0 && isNear(dest);
-  var pl = dest >= 0 && !nearCase ? plan(dest) : null;
+  var pl = routeActive() && !nearCase ? plan(dest) : null;
   var floors = pl ? pl.legs.map(function(l){ return l.floor; }) : (nearCase ? [STEPS[dest].floor] : []);
+  if (multi() && !routeOn) floors = STEPS.filter(function(s){ return !done[s.key] && !s.outside; }).map(function(s){ return s.floor; });
 
   var tabs = '<button class="tab" role="tab" id="tab-3d" aria-selected="' + mode3d + '" data-v="3d">立体</button>';
   [1,2,3].forEach(function(fl){
     var on = !mode3d && fl === viewFloor, has = !mode3d && floors.indexOf(fl) >= 0 && !on;
-    tabs += '<button class="tab" role="tab" id="tab-' + fl + '" aria-selected="' + on + '" data-v="' + fl + '">' + fl + '階' + (has ? '<span class="dot" aria-label="道順がこの階にもあります"></span>' : '') + '</button>';
+    tabs += '<button class="tab" role="tab" id="tab-' + fl + '" aria-selected="' + on + '" data-v="' + fl + '">' + fl + '階' + (has ? '<span class="dot" aria-label="この階にも行き先があります"></span>' : '') + '</button>';
   });
   document.getElementById("tabs").innerHTML = tabs;
   var z = document.getElementById("zoom"), r = document.getElementById("rot");
-  z.textContent = !mode3d && !zoomed && (legOnView() || nearOnView()) ? "拡大" : "全体";
+  z.textContent = !mode3d && !zoomed && (legOnView() || nearOnView() || selOnView()) ? "拡大" : "全体";
   r.textContent = "⟳ " + UP[rot] + "が上"; r.disabled = mode3d;
 
   var sel = document.getElementById("cur"), o = "";
@@ -884,10 +930,34 @@ function render(){
         '<div class="acts"><button class="btn pri" type="button" data-act="home">ホームで選ぶ</button></div>';
   } else if (!STEPS.length){
     t = '<span class="lbl">' + esc(use) + '</span><span class="ttl">あてはまる項目にチェックしてください</span><span class="hint">チェックに合わせて、行く窓口が地図に出ます。</span>' +
-        '<div class="acts"><button class="btn pri" type="button" data-act="list">項目を選ぶ</button></div>';
+        '<div class="acts"><button class="btn pri" type="button" data-act="check">項目を選ぶ</button></div>';
   } else if (n === STEPS.length && dest < 0){
     t = '<span class="lbl">完了</span><span class="ttl">すべての窓口をまわりました</span><span class="hint">おつかれさまでした。</span>' +
         '<div class="acts"><button class="btn" type="button" data-act="list">リストを見る</button></div>';
+  } else if (multi() && !routeOn && dest < 0){
+    /* 複数の窓口をまわる用件: 線は出さず、まわる窓口の数と場所を示す */
+    var per = [1, 2, 3].map(function(fl){ var k = STEPS.filter(function(x){ return x.floor === fl && !x.outside; }).length; return k ? fl + "階 " + k + "か所" : ""; }).filter(Boolean);
+    if (STEPS.some(function(x){ return x.outside; })) per.push("庁舎外 " + STEPS.filter(function(x){ return x.outside; }).length + "か所");
+    t = '<span class="lbl">' + esc(USE_LABEL[use] || use) + '</span><span class="ttl">まわる窓口 ' + STEPS.length + 'か所' + (n ? '（残り' + (STEPS.length - n) + '）' : '') + '</span>' +
+        '<span class="hint">' + per.join("・") + '。地図の ● か一覧で窓口を選ぶと、場所と持ち物が出ます。</span>' +
+        '<div class="acts"><button class="btn pri" type="button" data-act="list">一覧を見る</button></div>';
+  } else if (multi() && !routeOn){
+    var ms = STEPS[dest], isDone = !!done[ms.key];
+    t = '<span class="lbl">' + (ms.outside ? "庁舎外" : ms.floor + "階") + (isDone ? "・済み" : "") + '</span><span class="ttl">' + esc(full(ms)) + '</span>' +
+        '<span class="hint">' + esc(ms.where) + (!ms.outside && (mode3d || viewFloor !== ms.floor) ? "（" + ms.floor + "階の平面図で場所がわかります）" : "") + '</span>';
+    if (askFrom){
+      t += '<span class="hint">どこからの道順を見ますか。</span><div class="acts">' +
+        '<button class="btn pri" type="button" data-act="from" data-s="1:ent">1階 正面玄関から</button>' +
+        '<button class="btn pri" type="button" data-act="from" data-s="' + ms.floor + ':ev">' + ms.floor + '階 エレベーター前から</button>' +
+        '<button class="btn" type="button" data-act="nofrom">やめる</button></div>';
+    } else {
+      t += '<div class="acts">' + (ms.link ? '<a class="btn pri" href="' + ms.link + '" target="_blank" rel="noopener">ユンタンザミュージアムへの地図を開く</a>' : '') +
+        (isDone ? '<button class="btn" type="button" data-act="undo">済みを取り消す</button>' : '<button class="btn ok" type="button" data-act="arrive">済みにする</button>') +
+        (ms.procs ? '<button class="btn" type="button" data-act="info">手続きと持ち物（' + ms.procs.length + '件）</button>' : '') +
+        (!ms.outside && (mode3d || viewFloor !== ms.floor) ? '<button class="btn" type="button" data-act="floor" data-f="' + ms.floor + '">' + ms.floor + '階の平面図で見る</button>' : '') +
+        (ms.outside ? '' : '<button class="btn" type="button" data-act="route">ここへの道順を見る</button>') +
+        '<button class="btn" type="button" data-act="list">一覧</button></div>';
+    }
   } else if (dest < 0){
     var ns = STEPS[near];
     t = '<span class="lbl">' + (lastAt >= 0 ? "済み：" + esc(full(STEPS[lastAt])) : "出発点：" + esc(c.name)) + '</span>' +
@@ -921,13 +991,20 @@ function render(){
         '<button class="btn' + (pri || s.link ? "" : " ok") + '" type="button" data-act="arrive">着いた（済みにする）</button>' + go +
         (s.procs ? '<button class="btn" type="button" data-act="info">手続きと持ち物（' + s.procs.length + '件）</button>' : '') +
         (s.outside ? '' : '<button class="btn" type="button" data-act="share">この道順を共有</button>') +
-        '<button class="btn" type="button" data-act="list">変更</button></div>';
+        (multi() ? '<button class="btn" type="button" data-act="noroute">線を消す</button>' : '') +
+        '<button class="btn" type="button" data-act="list">' + (multi() ? "一覧" : "変更") + '</button></div>';
   }
   now.innerHTML = (qrPreview ? '<button class="btn backqr" type="button" data-act="backqr">← 二次元コードの作成に戻る</button>' : '') + t;
 
-  var li = "";
+  var li = "", prevG = null;
   STEPS.forEach(function(s, i){
     var cls = "step" + (i === dest ? " sel" : "") + (done[s.key] ? " done" : "");
+    /* まわる用件では、階ごとに見出しを入れる */
+    var g = s.outside ? "庁舎外" : s.floor + "階";
+    if (multi() && g !== prevG){
+      prevG = g;
+      li += '<li class="flh">' + g + '<span>' + (s.outside ? "" : (s.floor > 1 ? "エレベーターか階段で" + s.floor + "階へ・" : "")) + STEPS.filter(function(x){ return (x.outside ? "庁舎外" : x.floor + "階") === g; }).length + 'か所</span></li>';
+    }
     li += '<li class="' + cls + '">' +
       '<button class="step-main" type="button" data-i="' + i + '" aria-pressed="' + (i === dest) + '">' +
         '<span class="num">' + (done[s.key] ? "✓" : "") + '</span>' +
@@ -955,11 +1032,14 @@ function render(){
 }
 /* 用件の切り替えと、あてはまる項目のチェック */
 function renderUse(){
-  document.getElementById("uses").innerHTML = '<div class="curuse">' + esc(USE_LABEL[use] || use || "まだ選んでいません") + '</div>' +
+  document.getElementById("usel").textContent = USE_LABEL[use] || use || "";
+  document.getElementById("d-h").textContent = multi() ? "まわる窓口" : "行き先";
+  document.getElementById("startsec").hidden = multi() || !use;
+  document.getElementById("uses").innerHTML = (multi() && !FIXED[use] ? '<button class="btn" type="button" id="recheck">項目を選び直す</button>' : '') +
     '<button class="btn" type="button" id="rehome">用件・行き先を選び直す</button>';
-  var box = document.getElementById("checks"), sec = document.getElementById("checksec");
-  if (singles || !use || FIXED[use]){ sec.hidden = true; box.innerHTML = ""; return; }
-  sec.hidden = false;
+}
+/* あてはまる項目を選ぶ画面（ホームの流れの中で出す） */
+function checkForm(){
   var cats = [], by = {}, h = "";
   NAVI.items.forEach(function(it){ if (it.u !== use) return; if (!by[it.c]){ by[it.c] = []; cats.push(it.c); } by[it.c].push(it); });
   cats.forEach(function(c, ci){
@@ -968,9 +1048,12 @@ function renderUse(){
     by[c].forEach(function(it){ h += '<label class="ck" for="ck-' + it.id + '"><input type="checkbox" id="ck-' + it.id + '" data-id="' + it.id + '" data-c="' + ci + '"' + (checks[it.id] ? " checked" : "") + '><span>' + esc(it.t) + '</span></label>'; });
     h += '</details>';
   });
-  box.innerHTML = h;
+  return '<div id="checks">' + h + '</div>';
 }
-document.getElementById("uses").addEventListener("click", function(e){ if (e.target.closest("#rehome")) showHome(true); });
+function goLabel(){ return STEPS.length ? "まわる窓口を見る（" + STEPS.length + "か所）" : "地図を見る"; }
+document.getElementById("uses").addEventListener("click", function(e){
+  if (e.target.closest("#rehome")) showHome(true); else if (e.target.closest("#recheck")) showHome(true, "check");
+});
 
 /* ---------- ホーム（最初の画面）: 検索、3つの入口、よくある用件、設備 ---------- */
 var hview = "root", ACT = [];
@@ -983,7 +1066,7 @@ function deptStop(target){
 }
 function roomStop(r){ return placeStop(r[0], "", r[1], r[2], r[3], r[4]); }
 function facStops(name){ return FACS[name].map(function(f){ return placeStop(name, f[3], f[0], f[1], f[2], f[3]); }); }
-function resetTrip(){ checks = {}; done = {}; openProcs = {}; lastAt = -1; forceLine = false; cur = baseCur; noStairs = document.getElementById("nostairs").checked; zoomed = true; }
+function resetTrip(){ checks = {}; done = {}; openProcs = {}; lastAt = -1; forceLine = false; routeOn = false; askFrom = false; cur = baseCur; noStairs = document.getElementById("nostairs").checked; zoomed = true; }
 /* 行き先が決まっている案内（課、部屋、設備）。複数あるときはいちばん近いものを選ぶ */
 function goSingle(title, stops, start){
   resetTrip(); if (start && validCur(start)) cur = start;
@@ -992,10 +1075,11 @@ function goSingle(title, stops, start){
   viewFloor = startInfo().floor; mode3d = STEPS[dest].floor !== viewFloor;
   showHome(false); setDrawer(false); renderUse(); render();
 }
-/* 用件からの案内。チェックが要る用件は、行き先リストを開いてチェックから始める */
+/* 用件からの案内。チェックが要る用件は、項目を選ぶ画面から始める */
 function goUse(u){
   resetTrip(); singles = null; use = u; STEPS = buildSteps(); dest = -1; mode3d = true; viewFloor = 1;
-  showHome(false); renderUse(); render(); setDrawer(!FIXED[u]);
+  renderUse(); render(); setDrawer(false);
+  if (FIXED[u]) showHome(false); else showHome(true, "check");
 }
 function showHome(on, view){
   document.getElementById("hm").classList.toggle("on", on);
@@ -1148,6 +1232,10 @@ function renderHome(){
       });
       h += rest + '</div>';
     });
+  } else if (hview === "check"){
+    h = act("← 用件を選び直す", function(){ hview = "use"; renderHome(); }, "hback") + '<h3>' + esc(USE_LABEL[use] || use) + '</h3>' +
+      '<p class="hnone">あてはまる項目にチェックしてください。行く窓口がわかります。</p>' + checkForm() +
+      '<div class="hfoot">' + act('<span id="ckgo">' + goLabel() + '</span>', function(){ showHome(false); render(); }, "btn pri") + '</div>';
   } else if (hview === "qr"){
     h = (qrFromMap ? act("← 地図にもどる", function(){ qrFromMap = false; showHome(false); }, "hback")
                    : act("← もどる", function(){ hview = "root"; renderHome(); }, "hback")) + qrForm();
@@ -1168,12 +1256,12 @@ function renderHome(){
 document.getElementById("hbody").addEventListener("click", function(e){ var b = e.target.closest("[data-a]"); if (b) ACT[+b.dataset.a](); });
 document.getElementById("q").addEventListener("input", renderHome);
 document.getElementById("gohome").addEventListener("click", function(){ showHome(true); });
-document.getElementById("checks").addEventListener("change", function(e){
-  var c = e.target.closest("input"); if (!c) return;
+document.getElementById("hbody").addEventListener("change", function(e){
+  var c = e.target.closest("input[data-id]"); if (!c) return;
   if (c.checked) checks[c.dataset.id] = true; else delete checks[c.dataset.id];
   var n = document.querySelectorAll('#checks input[data-c="' + c.dataset.c + '"]:checked').length;
   document.querySelector('#checks .gc[data-c="' + c.dataset.c + '"]').textContent = n ? n + "件" : "";
-  rebuild(); render();
+  rebuild(); document.getElementById("ckgo").textContent = goLabel(); render();
 });
 document.getElementById("steps").addEventListener("click", function(e){
   var sm = e.target.closest("summary"); if (!sm) return;
@@ -1183,12 +1271,18 @@ document.getElementById("nostairs").addEventListener("change", function(e){ noSt
 document.getElementById("see").addEventListener("click", function(){ setDrawer(false); });
 
 function pick(i){
+  if (multi()){
+    /* まわる用件: 線は出さず、その窓口の階の平面図で場所を示す */
+    dest = i; routeOn = false; askFrom = false; zoomed = true; mode3d = false; viewFloor = STEPS[i].floor;
+    setDrawer(false); render(); return;
+  }
   dest = i; forceLine = false; zoomed = true;
   viewFloor = isNear(i) ? STEPS[i].floor : startInfo().floor;
   setDrawer(false); render();
 }
 /* 着いたら、その階でいちばん近い目印を次の出発点にする */
 function arrive(i){
+  if (multi()){ done[STEPS[i].key] = true; dest = -1; routeOn = false; askFrom = false; render(); return; }
   var s = STEPS[i]; done[s.key] = true; dest = -1; forceLine = false;
   if (s.outside){ cur = "1:ent"; lastAt = -1; }
   else {
@@ -1220,6 +1314,15 @@ document.getElementById("now").addEventListener("click", function(e){
   var a = b.dataset.act;
   if (a === "list") setDrawer(true);
   else if (a === "home") showHome(true);
+  else if (a === "check") showHome(true, "check");
+  else if (a === "route"){ askFrom = true; render(); }
+  else if (a === "nofrom"){ askFrom = false; render(); }
+  else if (a === "from"){
+    cur = b.dataset.s; routeOn = true; askFrom = false; lastAt = -1; forceLine = false; zoomed = true;
+    viewFloor = startInfo().floor; mode3d = STEPS[dest].floor !== viewFloor; render();
+  }
+  else if (a === "noroute"){ routeOn = false; mode3d = false; viewFloor = STEPS[dest].floor; zoomed = true; render(); }
+  else if (a === "undo"){ delete done[STEPS[dest].key]; render(); }
   else if (a === "backqr") showHome(true, "qr");
   else if (a === "share"){
     /* いま見ている道順（出発点と行き先）を、作成画面に入れた状態で開く */
@@ -1242,7 +1345,7 @@ document.getElementById("mapbox").addEventListener("click", function(e){
 });
 /* 「全体」はいつでも地図全体に戻す。平面図で道順があるときは「拡大」で道順の表示に戻れる */
 document.getElementById("zoom").addEventListener("click", function(){
-  if (!mode3d && (legOnView() || nearOnView())){ zoomed = !zoomed; render(); }
+  if (!mode3d && (legOnView() || nearOnView() || selOnView())){ zoomed = !zoomed; render(); }
   else { VB = fit(FULL); applyVB(); }
 });
 /* 迷ったとき用: 出発点を1階正面玄関に戻し、地図の表示も最初の状態にする（行き先と「済み」は残す） */
