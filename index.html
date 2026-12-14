@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>読谷村役場 窓口ナビ 試作</title>
+<title>読谷村役場 窓口ナビ</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22 width=%22512%22 height=%22512%22 role=%22img%22 aria-label=%22%E7%AA%93%E5%8F%A3%E3%83%8A%E3%83%93%22%3E%3Ctitle%3E%E7%AA%93%E5%8F%A3%E3%83%8A%E3%83%93%3C/title%3E%3Crect width=%22512%22 height=%22512%22 rx=%22112%22 fill=%22%230f6fb8%22/%3E%3Ccircle cx=%22104%22 cy=%22404%22 r=%2222%22 fill=%22none%22 stroke=%22%23ffffff%22 stroke-width=%2214%22/%3E%3Ccircle cx=%22156%22 cy=%22432%22 r=%2211%22 fill=%22%23ffffff%22/%3E%3Ccircle cx=%22198%22 cy=%22444%22 r=%2211%22 fill=%22%23ffffff%22/%3E%3Cpath d=%22M256 440C204 368 142 304 142 206A114 114 0 0 1 370 206C370 304 308 368 256 440Z%22 fill=%22%23ffffff%22/%3E%3Ccircle cx=%22256%22 cy=%22206%22 r=%2272%22 fill=%22%23d4351c%22/%3E%3Crect x=%22216%22 y=%22170%22 width=%2280%22 height=%2216%22 rx=%228%22 fill=%22%23ffffff%22/%3E%3Crect x=%22216%22 y=%22198%22 width=%2280%22 height=%2216%22 rx=%228%22 fill=%22%23ffffff%22/%3E%3Crect x=%22216%22 y=%22226%22 width=%2280%22 height=%2216%22 rx=%228%22 fill=%22%23ffffff%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap" rel="stylesheet">
@@ -77,6 +78,8 @@ button,select{font:inherit;color:inherit}
 .qimg{background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:8px;width:min(100%,260px);justify-self:center;margin-top:10px}
 .qimg svg{display:block;width:100%;height:auto}
 .backqr{justify-self:start;margin-bottom:6px;border-color:var(--accent);color:var(--accent)}
+.warn{color:var(--route);font-weight:700;font-size:.92rem}
+.onote{margin:2px 0 0;padding-left:1.2em;font-size:.85rem;color:var(--muted)}
 .curuse{font-weight:700;font-size:1.02rem;margin-bottom:8px}
 .main{flex:1;min-height:0;display:flex;position:relative;overflow:hidden}
 .mapcol{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--panel)}
@@ -207,6 +210,8 @@ svg.full .minor{display:none}
 .m-pin .dot{fill:var(--floor);stroke:none}
 .m-pin text{fill:var(--panel);font-family:var(--body);font-weight:700;font-size:30px;text-anchor:middle;dominant-baseline:central}
 .m-pin.sel circle{fill:var(--route)}
+.m-pin.cand circle{fill:var(--route)}
+.m-pin.cand .dot{fill:#fff}
 .m-pin.sel .dot{fill:#fff}
 .m-pin.done circle{fill:var(--ok)}
 .m-pin.done text{fill:#fff}
@@ -230,7 +235,7 @@ svg.full .minor{display:none}
 </head>
 <body>
 <div class="app">
-  <header class="top"><button class="hbtn" id="gohome" type="button">⌂ ホーム</button><h1>読谷村役場 窓口ナビ</h1><span class="tag">試作</span><span class="what" id="what"></span></header>
+  <header class="top"><button class="hbtn" id="gohome" type="button">⌂ ホーム</button><h1>読谷村役場 窓口ナビ</h1><span class="what" id="what"></span></header>
 
   <div class="main" id="main">
     <section class="hm" id="hm" aria-label="行き先を選ぶ">
@@ -274,22 +279,17 @@ svg.full .minor{display:none}
           <label class="ck ns" for="nostairs"><input type="checkbox" id="nostairs"><span>階段を使わない（車いす・ベビーカー）</span></label>
           <button class="btn" id="reset" type="button" style="justify-self:start">「済み」をすべて外す</button>
         <div class="sec memo">
-          <h3>試作版の前提（要確認）</h3>
+          <h3>この案内について</h3>
           <ul>
-            <li>間取りは、庁舎案内板の写真と現地確認シート（2026年12月4日）の書き込みから起こした略図です。寸法は正確ではなく、部屋どうしのすき間は埋めています。</li>
-            <li>斜線の部屋とバルコニーは来庁者が入れない場所です。</li>
-            <li>係ごとの窓口は、住民年金課・税務課・福祉課・こども未来課・上下水道課・都市計画課で案内します。位置は手書きからの読み取りです。</li>
-            <li>2階の北西側階段（C）と議会棟への通路は来庁者が使えないため、道順に使いません。</li>
-            <li>来庁者の通路に段差はありません。「階段を使わない」をチェックすると、階の移動はエレベーターだけになります。</li>
-            <li>転入・転出・転居・死亡・出産の内容は、おまかせナビから抽出した表（2026年12月3日確認）です。「補足」は、ナビに表示されず公式案内から補った手続きです。</li>
-            <li>農業者年金の届出は、村の確認にもとづき農業委員会へ案内します。</li>
-            <li>チェックの内容と「済み」は端末に保存しません。ページを開き直すと最初に戻ります。</li>
-            <li>二次元コードのリンクは、このページを誰でも開ける場所に公開してから使えます。地点の記号は、一度配ったあとは変えないでください。</li>
-            <li>ホームの「よくある用件」と検索の言い換えは、対応表から作った仮の内容です。</li>
-            <li>課の窓口や会議室・相談室への通路は、現地確認シートからの読み取りです。</li>
+            <li>地図は案内用の略図です。実際の寸法や部屋の形とは異なります。</li>
+            <li>斜線の部屋とバルコニーは、来庁者が入れない場所です。</li>
+            <li>庁舎内の来庁者の通路に段差はありません。「階段を使わない」をチェックすると、階の移動はエレベーターだけになります。</li>
+            <li>2階の北西側階段（C）は来庁者が使えないため、道順に使いません。</li>
+            <li>手続きの内容は、村公式ホームページ「おまかせナビ」（2026年12月3日時点）をもとにしています。「補足」は、おまかせナビに表示されず公式の案内から補った手続きです。最新の内容は公式ページか各課でご確認ください。</li>
             <li>まわる窓口は、階ごとに、歩く距離が短くなる順に並べています。住所の異動届や死亡届の窓口は最初にしています。</li>
             <li>複数の窓口をまわる用件では、道順の線は出さず、窓口の場所と一覧を示します。道順は窓口ごとに「ここへの道順を見る」で出せます。</li>
-            <li>階段の呼び名とA・B・Cの記号は仮のものです。</li>
+            <li>文化振興課と村史編集室は庁舎の外にあるため、建物の場所だけを案内します。</li>
+            <li>チェックの内容と「済み」は端末に保存しません。ページを開き直すと最初に戻ります。</li>
           </ul>
         </div>
         </div></details>
@@ -391,9 +391,34 @@ var FIXED = {"建築確認申請": [
   {key:"k4", name:"農業委員会", sub:"", floor:2, node:"d4", where:"中央・①番、エレベーターの横", pin:[1490,528], hl:[1435,495,110,140]},
   {key:"k5", name:"上下水道課", sub:"業務係", floor:1, node:"d5", where:"中央・⑪番、会計課の横の通路を奥へ", pin:[1462,1072], hl:[1400,1005,125,95]},
   {key:"k6", name:"生活環境課", sub:"", floor:1, node:"d6", where:"中央・②番、待合ロビーの前", pin:[1125,702], hl:[1079,645,92,180]},
-  {key:"k7", name:"文化振興課", sub:"ユンタンザミュージアム内", floor:1, node:"ent", outside:true, where:"庁舎の外です", pin:[1312,445], hl:[1270,410,85,70],
-   link:"https://www.google.com/maps/search/?api=1&query=%E3%83%A6%E3%83%B3%E3%82%BF%E3%83%B3%E3%82%B6%E3%83%9F%E3%83%A5%E3%83%BC%E3%82%B8%E3%82%A2%E3%83%A0"}
+  null
 ]};
+/* 庁舎の外にある窓口。館内の図面は持たず、建物の場所と注意書きだけを案内する。
+   closed は休みの曜日（0=日 … 3=水 … 6=土）。その曜日に開くと、休みであることを強調して出す */
+var OUTSIDE = {
+  "文化振興課":{sub:"ユンタンザミュージアム内", where:"庁舎の外です。毎週水曜日は休館日",
+    link:"https://www.google.com/maps/search/?api=1&query=%E3%83%A6%E3%83%B3%E3%82%BF%E3%83%B3%E3%82%B6%E3%83%9F%E3%83%A5%E3%83%BC%E3%82%B8%E3%82%A2%E3%83%A0", linkLabel:"ユンタンザミュージアムへの地図を開く",
+    closed:3, closedMsg:"本日（水曜日）は休館日です。",
+    notes:["毎週水曜日は休館日です。", "埋蔵文化財の有無の確認は、資料をメールやFAXで提出することもできます。回答は後日、文書で行います。"],
+    kw:"文化振興課 文化振興 埋蔵文化財 文化財 遺跡 ユンタンザミュージアム ミュージアム 博物館 美術館"},
+  "村史編集室":{sub:"ゆんラボ・未来館内", where:"庁舎の外です。役場の南側の建物「ゆんラボ・未来館」の中",
+    link:"https://www.google.com/maps/search/?api=1&query=%E3%82%86%E3%82%93%E3%83%A9%E3%83%9C%E3%83%BB%E6%9C%AA%E6%9D%A5%E9%A4%A8", linkLabel:"ゆんラボ・未来館への地図を開く",
+    notes:["役場の南側にある建物「ゆんラボ・未来館」の中にあります。"],
+    kw:"村史編集室 村史 編集室 ゆんラボ 未来館 歴史"}
+};
+function outStop(name){
+  var o = OUTSIDE[name];
+  return {key:"o:" + name, name:name, sub:o.sub, floor:1, node:"ent", outside:true, where:o.where, pin:[1312,445], hl:[1270,410,85,70],
+          link:o.link, linkLabel:o.linkLabel, notes:o.notes, closed:o.closed, closedMsg:o.closedMsg};
+}
+/* 庁舎外の窓口の注意書き。休みの曜日に開いたときは、いちばん上に強調して出す */
+function outNote(st){
+  if (!st.outside || !st.notes) return "";
+  var today = st.closed !== undefined && new Date().getDay() === st.closed;
+  return (today ? '<span class="warn">' + esc(st.closedMsg) + '</span>' : '') +
+    '<ul class="onote">' + (today ? st.notes.slice(1) : st.notes).map(function(t){ return '<li>' + esc(t) + '</li>'; }).join("") + '</ul>';
+}
+FIXED["建築確認申請"][6] = outStop("文化振興課");
 /* 課の窓口（係が分かれていない課、または係の記載がない手続きの案内先） */
 var DEPTS = {
   "住民年金課":{floor:1, node:"n1", pin:[1290,705], hl:[1171,645,334,180], where:"中央・①番、待合ロビーの前"},
@@ -426,7 +451,7 @@ var DEPT_LIST = {1:["住民年金課","生活環境課","健康保険課","税�
                  3:["総務課","企画政策課","商工観光課"]};
 /* 会議室・相談室など: [名前, 階, 通路の地点, 印の位置, 場所の説明] */
 var ROOMS = [
-  ["会議室A",1,"rA1",[1757,1070],"北西側、中庭の西"],["会議室B",1,"rB1",[585,1135],"東側、東の通路の奥"],["会議室C",1,"rC",[1515,1490],"北側の別棟"],
+  ["会議室A",1,"rA1",[1757,1070],"こども未来課の前（西側）","こども未来課前会議室|こども未来課前"],["会議室B",1,"rB1",[585,1135],"教育委員会（学校指導課・教育総務課）の前（東側）","教育委員会前会議室|教育委員会前"],["会議室C",1,"rC",[1515,1490],"健康推進課のとなり（北側の別棟）","健康推進課となり会議室|健康推進課となり|健康推進課前"],
   ["相談室A",1,"sA",[1740,970],"西側、会議室Aの南"],["相談室B",1,"sB",[1740,910],"西側、会議室Aの南"],["相談室C",1,"sC",[631,835],"東側、東のWCの北"],["相談室D",1,"sD",[541,820],"東側、相談室Cの奥"],
   ["相談室E",1,"sE",[1892,1100],"西側、C階段の手前"],["相談室F",1,"sF",[1930,1100],"西側、C階段の手前"],["相談室G",1,"sG",[1967,1100],"西側、C階段の手前"],
   ["相談室H",1,"sH",[1565,1382],"北側の別棟"],["相談室I",1,"sI",[1515,1382],"北側の別棟"],["相談室J",1,"sJ",[1465,1382],"北側の別棟"],
@@ -443,7 +468,7 @@ var FACS = {
   "総合案内":[[1,"an",[1312,521],"正面玄関を入ってすぐ"]],
   "売店（からはーい）":[[1,"shop",[610,520],"1階 村民ホールの東"]]
 };
-/* 検索の言い換え辞書（仮）。言葉 → 「課」または「課|係」 */
+/* 検索の言い換え辞書。言葉 → 「課」または「課|係」 */
 var KW = [
   ["住民票 住所 マイナンバー 印鑑 印鑑登録 印鑑証明","住民年金課|住民係"],["戸籍 出生届 死亡届 婚姻届 離婚届","住民年金課|戸籍係"],["年金 国民年金","住民年金課|年金係"],
   ["国民健康保険 国保 保険証 後期高齢","健康保険課"],["ごみ 犬 猫 ペット 墓 墓地 環境","生活環境課"],
@@ -451,9 +476,9 @@ var KW = [
   ["介護 高齢 老人 おむつ","福祉課|老人福祉係"],["障がい 障害 手帳 療育","福祉課|障がい福祉係"],
   ["児童手当 児童扶養手当 ひとり親 こども医療 子育て","こども未来課|子育て支援係"],["保育 保育所 保育園 幼稚園","こども未来課|保育所・幼稚園係"],
   ["水道 下水道 開栓 閉栓","上下水道課|業務係"],["母子手帳 親子健康手帳 健診 予防接種 健康","健康推進課"],["学校 転校 入学 小学校 中学校","学校指導課"],
-  ["村営住宅 公園","都市計画課|公園住宅係"],["都市計画 建築 開発","都市計画課"],["農地 農業","農地活用推進課"],["選挙 投票","選挙管理委員会"],["観光 商工","商工観光課"]
+  ["村営住宅 公園","都市計画課|公園住宅係"],["都市計画 建築 開発","都市計画課"],["農地 農業","農地活用推進課"],["選挙 投票","選挙管理委員会"],["観光 商工","商工観光課"],["職員 採用 採用試験 会計年度任用職員 人事 職員採用","総務課"]
 ];
-/* よくある用件（仮）: [表示, 「課」または「課|係」] */
+/* よくある用件: [表示, 「課」または「課|係」] */
 var QUICK = [["住民票・印鑑登録","住民年金課|住民係"],["戸籍","住民年金課|戸籍係"],["税の証明","税務課|住民税係"],["国民健康保険","健康保険課"],["水道","上下水道課|業務係"],["保育所・幼稚園","こども未来課|保育所・幼稚園係"]];
 var USE_LABEL = {"建築確認申請":"建築確認申請", "転入":"引っ越してきた（転入）", "転出":"村外へ引っ越す（転出）", "転居":"村内で引っ越す（転居）", "死亡":"おくやみ（死亡）", "出産":"子どもが生まれた（出産）"};
 var USE_KW = {"建築確認申請":"建築 家を建てる 確認申請", "転入":"引っ越し 引越し 転入", "転出":"引っ越し 引越し 転出", "転居":"引っ越し 引越し 転居 住所変更", "死亡":"おくやみ 死亡 相続", "出産":"出産 出生 赤ちゃん 子ども"};
@@ -687,9 +712,10 @@ function deptLayout(fl){
 function pinPos(i){ var s = STEPS[i]; return T(s.pin, s.floor); }
 function focusBox(pts){
   var xs = pts.map(function(p){return p[0];}), ys = pts.map(function(p){return p[1];});
-  var x0 = Math.min.apply(null, xs) - 120, x1 = Math.max.apply(null, xs) + 120;
-  var y0 = Math.min.apply(null, ys) - 120, y1 = Math.max.apply(null, ys) + 120;
-  var w = Math.max(x1 - x0, 620), h = w / AR;
+  /* 行き先のまわりを広めに入れる（寄りすぎると位置関係がつかみにくい） */
+  var x0 = Math.min.apply(null, xs) - 230, x1 = Math.max.apply(null, xs) + 230;
+  var y0 = Math.min.apply(null, ys) - 230, y1 = Math.max.apply(null, ys) + 230;
+  var w = Math.max(x1 - x0, 1000), h = w / AR;
   if (y1 - y0 > h){ h = y1 - y0; w = h * AR; }
   return [(x0 + x1) / 2 - w / 2, (y0 + y1) / 2 - h / 2, w, h];
 }
@@ -704,7 +730,7 @@ function selOnView(){ return multi() && !routeOn && dest >= 0 && STEPS[dest].flo
 var DEFS = '<defs><pattern id="st" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="var(--floor)"/><rect width="5" height="12" fill="var(--wall)"/></pattern>' +
   '<pattern id="hx" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="16" height="16" fill="var(--floor)"/><rect width="4" height="16" fill="var(--line)"/></pattern></defs>';
 function pinEl(q, i, r){
-  var cls = i === dest ? "sel" : (done[STEPS[i].key] ? "done" : "");
+  var cls = i === dest ? "sel" : (done[STEPS[i].key] ? "done" : (singles && singles.length > 1 && dest < 0 ? "cand" : ""));
   return '<g class="m-pin ' + cls + '" data-i="' + i + '"><circle class="hit" cx="' + q[0] + '" cy="' + q[1] + '" r="' + r * 2.6 + '"/><circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + (i === dest ? r * 1.25 : r) + '"/>' +
     (done[STEPS[i].key] && i !== dest ? '<text x="' + q[0] + '" y="' + (q[1] + 1) + '" style="font-size:' + r * 1.3 + 'px">✓</text>' : '<circle class="dot" cx="' + q[0] + '" cy="' + q[1] + '" r="' + r * 0.36 + '"/>') + '</g>';
 }
@@ -944,14 +970,14 @@ function render(){
   } else if (multi() && !routeOn){
     var ms = STEPS[dest], isDone = !!done[ms.key];
     t = '<span class="lbl">' + (ms.outside ? "庁舎外" : ms.floor + "階") + (isDone ? "・済み" : "") + '</span><span class="ttl">' + esc(full(ms)) + '</span>' +
-        '<span class="hint">' + esc(ms.where) + (!ms.outside && (mode3d || viewFloor !== ms.floor) ? "（" + ms.floor + "階の平面図で場所がわかります）" : "") + '</span>';
+        '<span class="hint">' + esc(ms.where) + (!ms.outside && (mode3d || viewFloor !== ms.floor) ? "（" + ms.floor + "階の平面図で場所がわかります）" : "") + '</span>' + outNote(ms);
     if (askFrom){
       t += '<span class="hint">どこからの道順を見ますか。</span><div class="acts">' +
         '<button class="btn pri" type="button" data-act="from" data-s="1:ent">1階 正面玄関から</button>' +
         '<button class="btn pri" type="button" data-act="from" data-s="' + ms.floor + ':ev">' + ms.floor + '階 エレベーター前から</button>' +
         '<button class="btn" type="button" data-act="nofrom">やめる</button></div>';
     } else {
-      t += '<div class="acts">' + (ms.link ? '<a class="btn pri" href="' + ms.link + '" target="_blank" rel="noopener">ユンタンザミュージアムへの地図を開く</a>' : '') +
+      t += '<div class="acts">' + (ms.link ? '<a class="btn pri" href="' + ms.link + '" target="_blank" rel="noopener">' + esc(ms.linkLabel) + '</a>' : '') +
         (isDone ? '<button class="btn" type="button" data-act="undo">済みを取り消す</button>' : '<button class="btn ok" type="button" data-act="arrive">済みにする</button>') +
         (ms.procs ? '<button class="btn" type="button" data-act="info">手続きと持ち物（' + ms.procs.length + '件）</button>' : '') +
         (!ms.outside && (mode3d || viewFloor !== ms.floor) ? '<button class="btn" type="button" data-act="floor" data-f="' + ms.floor + '">' + ms.floor + '階の平面図で見る</button>' : '') +
@@ -961,9 +987,9 @@ function render(){
   } else if (dest < 0){
     var ns = STEPS[near];
     t = '<span class="lbl">' + (lastAt >= 0 ? "済み：" + esc(full(STEPS[lastAt])) : "出発点：" + esc(c.name)) + '</span>' +
-        '<span class="ttl">地図の ● をタップして行き先を選びます</span>' +
+        '<span class="ttl">' + (singles && singles.length > 1 ? esc(use) + "は" + singles.length + "か所あります。地図の ● で選びます" : "地図の ● をタップして行き先を選びます") + '</span>' +
         '<span class="hint">ここから近いのは ' + esc(full(ns)) + '（' + (ns.outside ? "庁舎外" : ns.floor + "階") + '）です。</span>' +
-        '<div class="acts"><button class="btn pri" type="button" data-act="pick" data-i="' + near + '">' + esc(ns.name) + ' へ行く</button>' +
+        '<div class="acts"><button class="btn pri" type="button" data-act="pick" data-i="' + near + '">' + (singles && singles.length > 1 ? "いちばん近い" + esc(ns.name) + "（" + esc(ns.sub) + "）" : esc(ns.name)) + ' へ行く</button>' +
         '<button class="btn" type="button" data-act="list">リストから選ぶ</button></div>';
   } else {
     var s = STEPS[dest], hint, go = "", pri = false;
@@ -985,9 +1011,9 @@ function render(){
       hint = "道順は" + pl.legs[0].floor + "階の地図に出ています。"; pri = true;
       go = '<button class="btn pri" type="button" data-act="floor" data-f="' + pl.legs[0].floor + '">' + pl.legs[0].floor + '階の道順を見る</button>';
     } else hint = s.outside ? "" : "同じ階です。点線に沿って進みます。";
-    if (s.outside && !hint) hint = "庁舎の外にあります。";
-    t = '<span class="lbl">' + (nearCase ? "すぐ近く" : "出発点：" + esc(c.name) + " から") + '</span><span class="ttl">' + esc(full(s)) + ' へ</span><span class="hint">' + esc(hint) + '</span>' +
-        '<div class="acts">' + (s.link ? '<a class="btn pri" href="' + s.link + '" target="_blank" rel="noopener">ユンタンザミュージアムへの地図を開く</a>' : '') +
+    if (s.outside && !hint) hint = s.where + "。";
+    t = '<span class="lbl">' + (nearCase ? "すぐ近く" : "出発点：" + esc(c.name) + " から") + '</span><span class="ttl">' + esc(full(s)) + ' へ</span><span class="hint">' + esc(hint) + '</span>' + outNote(s) +
+        '<div class="acts">' + (s.link ? '<a class="btn pri" href="' + s.link + '" target="_blank" rel="noopener">' + esc(s.linkLabel) + '</a>' : '') +
         '<button class="btn' + (pri || s.link ? "" : " ok") + '" type="button" data-act="arrive">着いた（済みにする）</button>' + go +
         (s.procs ? '<button class="btn" type="button" data-act="info">手続きと持ち物（' + s.procs.length + '件）</button>' : '') +
         (s.outside ? '' : '<button class="btn" type="button" data-act="share">この道順を共有</button>') +
@@ -1071,8 +1097,8 @@ function resetTrip(){ checks = {}; done = {}; openProcs = {}; lastAt = -1; force
 function goSingle(title, stops, start){
   resetTrip(); if (start && validCur(start)) cur = start;
   singles = stops; use = title; STEPS = buildSteps();
-  dest = stops.length === 1 ? 0 : nearest();
-  viewFloor = startInfo().floor; mode3d = STEPS[dest].floor !== viewFloor;
+  dest = stops.length === 1 ? 0 : -1;
+  viewFloor = startInfo().floor; mode3d = dest < 0 || STEPS[dest].floor !== viewFloor;
   showHome(false); setDrawer(false); renderUse(); render();
 }
 /* 用件からの案内。チェックが要る用件は、項目を選ぶ画面から始める */
@@ -1194,7 +1220,11 @@ function searchRows(q){
   });
   Object.keys(DEPTS).forEach(function(d){ if (norm(d).indexOf(n) >= 0){ var st = deptStop(d); add("d" + d, row(d, st.floor + "階 " + st.where, "課", function(){ goSingle(d, [st]); })); } });
   Object.keys(KAKARI).forEach(function(k){ if (norm(k).indexOf(n) >= 0){ var st = deptStop(k); add("k" + k, row(full(st), st.floor + "階 " + st.where, "係", function(){ goSingle(full(st), [st]); })); } });
-  ROOMS.forEach(function(r){ if (norm(r[0]).indexOf(n) >= 0) add("r" + r[1] + r[2], row(r[1] + "階 " + r[0], r[4], "部屋", function(){ goSingle(r[1] + "階 " + r[0], [roomStop(r)]); })); });
+  Object.keys(OUTSIDE).forEach(function(d){
+    var o = OUTSIDE[d], hit = o.kw.split(" ").some(function(w){ return norm(w).indexOf(n) >= 0 || n.indexOf(norm(w)) >= 0; });
+    if (hit) add("o" + d, row(d + "（" + o.sub + "）", o.where, "庁舎外", function(){ goSingle(d, [outStop(d)]); }));
+  });
+  ROOMS.forEach(function(r){ if (norm(r[0] + (r[5] || "")).indexOf(n) >= 0 || (r[5] && n.length > 3 && norm(r[5]).split("|").some(function(w){ return n.indexOf(w) >= 0; }))) add("r" + r[1] + r[2], row(r[1] + "階 " + r[0], r[4], "部屋", function(){ goSingle(r[1] + "階 " + r[0], [roomStop(r)]); })); });
   Object.keys(FACS).forEach(function(f){ if (norm(f + (f === "トイレ" ? "wcお手洗い便所" : "") + (f === "エレベーター" ? "ev" : "")).indexOf(n) >= 0) add("f" + f, row(f, "いちばん近い場所へ", "設備", function(){ goSingle(f, facStops(f)); })); });
   return out;
 }
@@ -1215,6 +1245,9 @@ function renderHome(){
       DEPT_LIST[fl].forEach(function(d){ var st = deptStop(d); h += row(d, st.where, "", function(){ goSingle(d, [st]); }); });
       h += '</div>';
     });
+    h += '<h3>庁舎の外</h3><div class="hsec">';
+    Object.keys(OUTSIDE).forEach(function(d){ var o = OUTSIDE[d]; h += row(d + "（" + o.sub + "）", o.where, "", function(){ goSingle(d, [outStop(d)]); }); });
+    h += '</div>';
   } else if (hview === "room"){
     h = act("← もどる", function(){ hview = "root"; renderHome(); }, "hback");
     [1,2,3].forEach(function(fl){
